@@ -18,10 +18,38 @@ void (*g_StepFunc[])(BulletData*) = {
 	StepHoming,
 };
 
-const BulletParameter G_BULLET_MASTER_PARAMETER[] = {
-	{ BULLET_TYPE_PLAYER,			BULLET_STEP_TYPE_NORMAL, {10.0f, 0.0f, 0.0f},	{0.0f, 0.0f, 0.0f},	255, 255,	0,		60,		12.5f },
-	{ BULLET_TYPE_ENEMY_DEBUG_A,	BULLET_STEP_TYPE_NORMAL, {6.0f, 0.0f, 0.0f},	{0.0f, 0.0f, 0.0f},	255, 0,		255,	120,	12.5f },
-};
+BulletParameter* g_BulletMasterParam = NULL;
+
+void LoadBullet()
+{
+	FILE* fp;
+	fopen_s(&fp, "Data/Bullet/BulletMasterParameter.bin", "rb");
+
+	if (fp == NULL)
+	{
+		printf("ファイルを開けませんでした。\n");
+		return;
+	}
+
+	// ファイルサイズを取得
+	fseek(fp, 0, SEEK_END);
+	long fileSize = ftell(fp);
+	rewind(fp);
+
+	// データ件数を計算
+	size_t count = (size_t)fileSize / sizeof(BulletParameter);
+
+	// 件数分の構造体配列を確保
+	g_BulletMasterParam = (BulletParameter*)calloc(count, sizeof(BulletParameter));
+
+	// 全データを配列に読み込む
+	if (g_BulletMasterParam)
+	{
+		fread_s(g_BulletMasterParam, sizeof(BulletParameter) * count, sizeof(BulletParameter), count, fp);
+	}
+
+	fclose(fp);
+}
 
 void StepBullet()
 {
@@ -69,7 +97,7 @@ BulletData* SpawnBullet(VECTOR pos, BulletType type)
 	{
 		if (!bullet->active)
 		{
-			const BulletParameter* param = &G_BULLET_MASTER_PARAMETER[type];
+			const BulletParameter* param = &g_BulletMasterParam[type];
 			bullet->param = param;
 			bullet->active = true;
 			bullet->isReflect = false;

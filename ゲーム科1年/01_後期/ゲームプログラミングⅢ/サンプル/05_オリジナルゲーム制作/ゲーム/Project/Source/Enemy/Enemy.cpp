@@ -4,7 +4,6 @@
 #include "../Bullet/Bullet.h"
 #include "../Player/Player.h"
 #include "../Map/MapManager.h"
-#include <stdlib.h>
 
 #define ENEMY_WIDTH (50.0f)
 #define ENEMY_HEIGHT (50.0f)
@@ -12,13 +11,6 @@
 #define ENEMY_GRAVITY (0.4f)
 
 EnemyData g_EnemyData[ENEMY_MAX] = {};
-
-#ifdef _DEBUG
-int g_DebugBulletInterval = 60;
-VECTOR g_DebugBulletMove = { -3.0f, 0.0f, 0.0f };
-VECTOR g_DebugBulletAccel = { -0.2f, 0.0f, 0.0f };
-#endif
-
 EnemyParameter* g_EnemyMasterParam = NULL;
 
 void LoadEnemy()
@@ -65,10 +57,6 @@ void StepEnemy()
 		{
 			VECTOR pos = GetCenterRectBody(enemy->body);
 			BulletData* bullet = SpawnBullet(pos, param->bulletType);
-#ifdef _DEBUG
-			bullet->body.move = g_DebugBulletMove;
-			bullet->accel = g_DebugBulletAccel;
-#endif
 			bullet->collisionTag = COLLISION_TAG_ENEMY;
 			bullet->ownerBody = &enemy->body;
 			PlayerData* player = GetPlayer();
@@ -139,7 +127,7 @@ EnemyData* SpawnEnemy(VECTOR pos, EnemyType type)
 			enemy->body.width = ENEMY_WIDTH;
 			enemy->body.height = ENEMY_HEIGHT;
 #ifdef _DEBUG
-			enemy->bulletInterval = g_DebugBulletInterval;
+			enemy->bulletInterval = 60;
 #endif
 			enemy->bulletTimer = 0;
 			break;

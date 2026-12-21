@@ -102,7 +102,7 @@ void StepPlayer()
 		VECTOR pos = GetCenterRectBody(g_PlayerData.body);
 		BulletData* bullet =  SpawnBullet(pos, BULLET_TYPE_PLAYER);
 		bullet->collisionTag = COLLISION_TAG_PLAYER;
-		bullet->body.move.x = g_PlayerData.isTurn ? -BULLET_SPEED : BULLET_SPEED;
+		bullet->body.move.x = g_PlayerData.isTurn ? -bullet->body.move.x : bullet->body.move.x;
 		g_PlayerData.bulletInterval = BULLET_INTERVAL;
 	}
 

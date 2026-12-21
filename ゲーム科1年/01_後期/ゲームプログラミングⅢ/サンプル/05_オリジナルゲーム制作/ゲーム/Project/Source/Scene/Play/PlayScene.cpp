@@ -27,6 +27,8 @@ void LoadPlayScene()
 
 	LoadEnemy();
 
+	LoadBullet();
+
 	// マップをロード
 	LoadMap();
 }
