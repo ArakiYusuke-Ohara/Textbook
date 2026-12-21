@@ -16,7 +16,7 @@
 #define PLAYER_DEFAULT_POS_Y (600.0f)
 #define PLAYER_MOVE_SPEED (4.0f)
 #define PLAYER_RADIUS (18.0f)
-#define PLAYER_REFLECT_BASE_SPEED (10.0f)
+#define PLAYER_REFLECT_BASE_SPEED (30.0f)
 
 // ƒWƒƒƒ“ƒv—Í
 #define PLAYER_JUMP_POWER (-12.0f)
@@ -27,8 +27,12 @@
 #define PLAYER_BOX_COLLISION_WIDTH (50)
 #define PLAYER_BOX_COLLISION_HEIGHT (50)
 
-// ”½Ë‰~ƒCƒ“ƒ^[ƒoƒ‹
-#define REFRECT_INTERVAL (30)
+// ’eŠÛ
+#define BULLET_INTERVAL (8)
+#define BULLET_SPEED (10.0f)
+
+// ƒoƒŠƒA
+#define BARRIER_INTERVAL (30)
 
 PlayerData g_PlayerData = { 0 };
 
@@ -71,30 +75,42 @@ void StepPlayer()
 	g_PlayerData.body.move.y += PLAYER_GRAVITY;
 
 	// ƒCƒ“ƒ^[ƒoƒ‹ˆ—
-	if (g_PlayerData.reflectInterval > 0) g_PlayerData.reflectInterval--;
+	if (g_PlayerData.barrierInterval > 0) g_PlayerData.barrierInterval--;
 
 	// ¶“ü—Í
 	if (IsInputKey(KEY_LEFT))
 	{
 		g_PlayerData.body.move.x = -PLAYER_MOVE_SPEED;
+		g_PlayerData.isTurn = true;
 	}
 	// ‰E“ü—Í
 	else if (IsInputKey(KEY_RIGHT))
 	{
 		g_PlayerData.body.move.x = PLAYER_MOVE_SPEED;
+		g_PlayerData.isTurn = false;
 	}
 
-	// ã“ü—Í
-	if (IsTriggerKey(KEY_UP))
+	// ƒWƒƒƒ“ƒv
+	if (IsTriggerKey(KEY_Z))
 	{
 		g_PlayerData.body.move.y = PLAYER_JUMP_POWER;
 	}
 
-	// Z“ü—Í
-	if (IsTriggerKey(KEY_Z) && g_PlayerData.reflectInterval <= 0)
+	// ’ÊíUŒ‚
+	if (IsTriggerKey(KEY_X) && g_PlayerData.barrierInterval <= 0)
 	{
-		g_PlayerData.reflectCircle = SpawnExpandingCircle();
-		g_PlayerData.reflectInterval = REFRECT_INTERVAL;
+		VECTOR pos = GetCenterRectBody(g_PlayerData.body);
+		BulletData* bullet =  SpawnBullet(pos, BULLET_TYPE_PLAYER);
+		bullet->collisionTag = COLLISION_TAG_PLAYER;
+		bullet->body.move.x = g_PlayerData.isTurn ? -BULLET_SPEED : BULLET_SPEED;
+		g_PlayerData.bulletInterval = BULLET_INTERVAL;
+	}
+
+	// ƒŠƒtƒŒƒNƒg
+	if (IsTriggerKey(KEY_C) && g_PlayerData.barrierInterval <= 0)
+	{
+		g_PlayerData.barrierCircle = SpawnExpandingCircle();
+		g_PlayerData.barrierInterval = BARRIER_INTERVAL;
 	}
 }
 
@@ -113,11 +129,11 @@ void UpdatePlayer()
 	}
 
 	// ”½Ë‰~’Ç]
-	if (g_PlayerData.reflectCircle)
+	if (g_PlayerData.barrierCircle)
 	{
 		VECTOR pos = GetCenterRectBody(g_PlayerData.body);
-		g_PlayerData.reflectCircle->x = pos.x;
-		g_PlayerData.reflectCircle->y = pos.y;
+		g_PlayerData.barrierCircle->x = pos.x;
+		g_PlayerData.barrierCircle->y = pos.y;
 	}
 }
 
@@ -150,6 +166,7 @@ void CheckPlayerBullet()
 		if (!bullet) continue;
 		if (!bullet->active) continue;
 		if (bullet->isReflect) continue;
+		if (bullet->collisionTag == COLLISION_TAG_PLAYER)continue;
 
 		VECTOR playerPos = GetCenterRectBody(g_PlayerData.body);
 		Circle bulletCircle = GetCircle(bullet->body);
@@ -160,44 +177,51 @@ void CheckPlayerBullet()
 	}
 }
 
-void CheckPlayerReflect()
+void CheckPlayerBarrier()
 {
 	if (!g_PlayerData.active) return;
 
-	if (!g_PlayerData.reflectCircle) return;
-	if (!g_PlayerData.reflectCircle->active) return;
+	if (!g_PlayerData.barrierCircle) return;
+	if (!g_PlayerData.barrierCircle->active) return;
 
 	// ”½Ë‰~‚Æ’eŠÛ‚Ì“–‚½‚è”»’è
-	ExpandingCircleData* reflect = g_PlayerData.reflectCircle;
+	ExpandingCircleData* barrier = g_PlayerData.barrierCircle;
 	BulletData* bullet = GetBullets();
 	for (int i = 0; i < BULLET_MAX; i++, bullet++)
 	{
 		if (!bullet) continue;
 		if (!bullet->active) continue;
 		if (bullet->isReflect) continue;
+		if (bullet->collisionTag == COLLISION_TAG_PLAYER)continue;
 
 		Circle bulletCircle = GetCircle(bullet->body);
-		if (CheckCircleCircle(reflect->x, reflect->y, reflect->radius, bulletCircle.pos.x, bulletCircle.pos.y, bulletCircle.r))
+		if (CheckCircleCircle(barrier->x, barrier->y, barrier->radius, bulletCircle.pos.x, bulletCircle.pos.y, bulletCircle.r))
 		{
-			// ƒMƒŠƒMƒŠ‚©‚Ç‚¤‚©‚Å’µ‚Ë•Ô‚èƒŒƒxƒ‹‚ğŒˆ‚ß‚é
-			int level = 1;
-			if (reflect->timeCounter <= 3)
+			// ƒMƒŠƒMƒŠ‚Å–h‚®‚Æ”½Ë‚·‚é
+			bool isReflect = false;
+			if (barrier->timeCounter <= 3)
 			{
-				level = 3;
-			}
-			else if (reflect->timeCounter <= 8)
-			{
-				level = 2;
+				isReflect = true;
 			}
 
-			// Œ‚‚Á‚½“G‚ÉŒü‚©‚Á‚Ä’µ‚Ë•Ô‚é
-			VECTOR reflectVec = VecCreate(bulletCircle.pos, bullet->ownerBody->pos);
-			reflectVec = VecNormalize(reflectVec);
-			reflectVec = VecScale(reflectVec, PLAYER_REFLECT_BASE_SPEED * level);
-			bullet->isReflect = true;
-			bullet->body.move = reflectVec;
-			bullet->life = 60;
-			bullet->reflectLevel = level;
+			if (isReflect)
+			{
+				// Œ‚‚Á‚½“G‚ÉŒü‚©‚Á‚Ä’µ‚Ë•Ô‚é
+				VECTOR targetPos = GetCenterRectBody(*bullet->ownerBody);
+				VECTOR reflectVec = VecCreate(bulletCircle.pos, targetPos);
+				reflectVec = VecNormalize(reflectVec);
+				reflectVec = VecScale(reflectVec, PLAYER_REFLECT_BASE_SPEED);
+				bullet->isReflect = true;
+				bullet->body.move = reflectVec;
+				bullet->life = 60;
+				bullet->stepType = BULLET_STEP_TYPE_NORMAL;
+				bullet->accel = VGet(0.0f, 0.0f, 0.0f);
+				bullet->collisionTag = COLLISION_TAG_PLAYER;
+			}
+			else
+			{
+				bullet->active = false;
+			}
 		}
 	}
 }

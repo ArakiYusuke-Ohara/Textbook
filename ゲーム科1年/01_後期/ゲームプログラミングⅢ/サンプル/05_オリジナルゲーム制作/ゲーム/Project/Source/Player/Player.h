@@ -19,9 +19,11 @@ enum PlayerAnimationType
 struct PlayerData
 {
 	bool active;	// 生存フラグ
+	bool isTurn;
 	Body body;		// 当たり判定ボディ
-	ExpandingCircleData* reflectCircle;
-	int reflectInterval;
+	ExpandingCircleData* barrierCircle;
+	int bulletInterval;
+	int barrierInterval;
 };
 
 // 関数のプロトタイプ宣言
@@ -35,5 +37,5 @@ void FinPlayer();
 
 // 取得関数
 PlayerData* GetPlayer();
-void CheckPlayerReflect();
+void CheckPlayerBarrier();
 void CheckPlayerBullet();

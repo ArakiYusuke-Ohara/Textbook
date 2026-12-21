@@ -22,3 +22,9 @@ struct Circle
 	VECTOR pos;
 	float r;
 };
+
+enum CollisionTag 
+{
+	COLLISION_TAG_PLAYER,
+	COLLISION_TAG_ENEMY,
+};

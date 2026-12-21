@@ -41,6 +41,14 @@ void UpdateInput()
 	{
 		g_InputState |= KEY_Z;
 	}
+	if (CheckHitKey(KEY_INPUT_X))
+	{
+		g_InputState |= KEY_X;
+	}
+	if (CheckHitKey(KEY_INPUT_C))
+	{
+		g_InputState |= KEY_C;
+	}
 }
 
 void DrawInput()

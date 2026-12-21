@@ -25,6 +25,8 @@ void LoadPlayScene()
 	// プレイヤーロード
 	LoadPlayer();
 
+	LoadEnemy();
+
 	// マップをロード
 	LoadMap();
 }
@@ -37,7 +39,7 @@ void StartPlayScene()
 	// マップを開始
 	StartMap();
 
-	EnemyData* enemy = SpawnEnemy(VGet(1000.0f, 800.0f, 0.0f));
+	EnemyData* enemy = SpawnEnemy(VGet(1000.0f, 800.0f, 0.0f), ENEMY_TYPE_DEBUG_A);
 }
 
 void StepPlayScene()
@@ -59,7 +61,7 @@ void UpdatePlayScene()
 
 	UpdateEnemy();
 
-	CheckPlayerReflect();
+	CheckPlayerBarrier();
 	CheckPlayerBullet();
 	CheckEnemyBullet();
 }
